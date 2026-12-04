@@ -1,0 +1,16 @@
+Dashboard Cuaca Aziz 4.6.5
+==========================
+Platform (senarai Aziz, 4 Dis 2026)
+- 24 platform dalam 11 medan: Guntong (GUA ★, GUB, GUC, GUD ★, GUF), Palas (PAA), Tabu (TUA, TUB), Telok (TEA, TEB), Jerneh (JEA ★, JEB),
+  Tapis (TAR ★, TAA, TAC, TAD ★, TAE), Irong Barat (IBA), Lawit (LAA ★), Damar (DAA), Bintang (BTA, BTB), Semangkok (SMA ★, SMB). ★ = platform induk.
+  Semangkok A latitud 05° 45.525' U dan Telok B longitud 104° 48' 55.620" T seperti disahkan Aziz.
+- Irong Barat A kini 05° 33.00' U 104° 46.00' T (5.55, 104.766667) ikut senarai. Titik lama 5.5501, 104.7745 (0.47 nm dari titik baru)
+  ditukar sendiri dalam peranti / PC (profil, titik cuaca dan titik laut).
+- Butang 📍 di atas: platform sebagai butang kecil ikut medan, kemudian profil sendiri (Kemaman dan lain-lain). Pilih satu → titik cuaca,
+  titik laut dan ramalan offshore ikut platform itu. Platform yang belum ada profil jadi profil baru (sejarah sendiri).
+- Tetapan › Lokasi: senarai "Platform" (atau "Lat / Lon sendiri") untuk profil offshore; platform mengisi dan mengunci lat / lon. Nama profil ikut
+  platform selagi nama itu nama platform. Tetapan › Profil lokasi › Tambah: pilih platform untuk isi nama dan lat / lon.
+- Paling banyak 40 profil (dulu 20).
+
+Relay v7 (Tetapan › Relay laman › Salin skrip; skrip sama dengan Sentinel OceanWATCH dan Monsoon EYE)
+- /KEY/sync untuk Sentinel OceanWATCH › Kapal › Fail & Sync (simpanan Cloudflare KV bernama SYNC). Tiada perubahan lain untuk Dashboard Cuaca.

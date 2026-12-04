@@ -394,7 +394,7 @@ html:not([data-kind="offshore"]) .off-only { display: none !important; }
 .prow b { font-size: 13.5px; }
 .prow small { color: var(--ink-3); font-size: 11.5px; font-family: var(--mono); }
 .prow .sp { flex: 1; }
-.padd { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px; }
+.padd { display: grid; grid-template-columns: 1.4fr 1.6fr .8fr 1fr 1fr auto; gap: 8px; }
 
 /* iPad / iPhone installed app: keep content clear of the clock and home bar (as OIM Wazira) */
 .top { padding-top: env(safe-area-inset-top, 0px); height: calc(56px + env(safe-area-inset-top, 0px)); padding-left: calc(16px + env(safe-area-inset-left, 0px)); padding-right: calc(16px + env(safe-area-inset-right, 0px)); }
@@ -413,7 +413,7 @@ html:not([data-kind="offshore"]) .off-only { display: none !important; }
   .top .ttl h2 { font-size: 15px; }
   .grid2c { grid-template-columns: 1fr; }
   .padd { grid-template-columns: 1fr 1fr; }
-  .padd input:first-child { grid-column: 1 / -1; }
+  .padd input:first-child, .padd select:first-child, .padd #newProfName { grid-column: 1 / -1; }
   .top { height: calc(52px + env(safe-area-inset-top, 0px)); padding-left: calc(10px + env(safe-area-inset-left, 0px)); padding-right: calc(10px + env(safe-area-inset-right, 0px)); }
   .rail { padding-top: 4px; }
   .stabs-row .btn { font-size: 11px; padding: 0 8px; }
@@ -712,3 +712,18 @@ html[data-theme="light"] .pd-t .r1 b { color: #2f7fc0; } html[data-theme="light"
 .pd-cf em { display: block; font-style: normal; font-weight: 500; font-size: 10px; }
 .pd-cf.t { background: var(--soft-normal); color: var(--st-normal); } .pd-cf.s { background: var(--soft-alert); color: var(--st-alert); } .pd-cf.r { background: var(--soft-danger); color: var(--st-danger); }
 .pd-card .pd-cf em { display: none; }
+/* 4.6.5 platforms in the 📍 menu: chips by field */
+.prof-menu.wide { width: min(460px, calc(100vw - 24px)); max-height: min(78vh, 640px); overflow-y: auto; }
+.prof-menu .pm-h { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.prof-menu .pm-h small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.prof-menu .pm-fields { display: flex; flex-direction: column; gap: 2px; padding: 0 4px 4px; }
+.prof-menu .pm-f { display: flex; align-items: center; gap: 10px; padding: 3px 6px; }
+.prof-menu .pm-f > span { width: 86px; flex: none; font-size: 12.5px; color: var(--ink-2); }
+.prof-menu .pm-c { display: flex; flex-wrap: wrap; gap: 6px; }
+.prof-menu button.pm-chip { width: auto; display: inline-flex; gap: 2px; padding: 5px 9px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--fill); font: 600 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+.prof-menu button.pm-chip i { font-style: normal; font-size: 9px; color: #f5b83d; margin-left: 1px; }
+.prof-menu button.pm-chip:hover { border-color: var(--brand); }
+.prof-menu button.pm-chip.on, .prof-menu button.pm-chip[aria-current="true"] { background: var(--brand); border-color: var(--brand); color: #04121f; }
+.prof-menu button.pm-chip.on i { color: #04121f; }
+.inp.ro { opacity: .7; }
+.padd .sel { min-width: 0; }

@@ -41,7 +41,7 @@ test('30 sites (+ Ramalan Kemaman), unique ids, all https', () => {
 });
 test('sites that follow the profile get its coordinates', () => {
   const off = core.profileSettings({}, core.DEFAULT_PROFILES[1]), land = core.profileSettings({}, core.DEFAULT_PROFILES[0]);
-  assert.strictEqual(core.siteUrl(core.siteById('windywave'), off), 'https://www.windy.com/5.550/104.775?waves,5.550,104.775,8');
+  assert.strictEqual(core.siteUrl(core.siteById('windywave'), off), 'https://www.windy.com/5.550/104.767?waves,5.550,104.767,8');
   assert.ok(core.siteUrl(core.siteById('blitzortung'), land).endsWith('#7/4.232/103.423'));
   assert.strictEqual(core.siteUrl(core.siteById('windy'), off), core.siteById('windy').url);   /* fixed sites never change */
   core.SITES.filter(s => s.profile).forEach(s => assert.ok(!/[{}]/.test(core.siteUrl(s, off)), s.id));
@@ -54,10 +54,43 @@ test('newest date in a page (old camera detector)', () => {
   assert.strictEqual(core.newestDate('copyright 2025, version 2026', now), null);
   assert.strictEqual(core.newestDate('tarikh depan 25/12/2026', now), null);  /* future dates ignored */
 });
+test('4.6.5 platforms: 24 from the list, IBA moved to 05 33.00 N 104 46.00 E, old point migrated, own lat / lon kept', () => {
+  assert.strictEqual(core.PLATFORMS.length, 24);
+  assert.strictEqual(new Set(core.PLATFORMS.map(p => p.code)).size, 24);
+  assert.deepStrictEqual(core.platformFields().map(f => f.field), ['Guntong', 'Palas', 'Tabu', 'Telok', 'Jerneh', 'Tapis', 'Irong Barat', 'Lawit', 'Damar', 'Bintang', 'Semangkok']);
+  const dms = (d, m, sec) => d + m / 60 + (sec || 0) / 3600, near = (a, b) => assert.ok(Math.abs(a - b) < 2e-6, a + ' vs ' + b);
+  const P = c => core.platformOf(c);
+  near(P('IBA').lat, dms(5, 33)); near(P('IBA').lon, dms(104, 46));
+  near(P('GUA').lat, dms(5, 38, 34.925)); near(P('GUA').lon, dms(105, 2, 41.3));
+  near(P('TAR').lat, dms(5, 31.915)); near(P('TAR').lon, dms(104, 59.32));
+  near(P('TEB').lon, dms(104, 48, 55.62));                     /* as confirmed by Aziz (photo), not 55.520 */
+  near(P('SMA').lat, dms(5, 45.525)); near(P('SMB').lat, dms(5, 45.781)); near(P('SMA').lon, dms(104, 15.52));
+  near(P('JEA').lat, dms(6, 34, 21.345)); near(P('BTB').lon, dms(103, 15, 4.737));
+  assert.deepStrictEqual(core.PLATFORMS.filter(p => p.mother).map(p => p.code), ['GUA', 'GUD', 'JEA', 'TAR', 'TAD', 'LAA', 'SMA']);
+  assert.strictEqual(P('tar').code, 'TAR'); assert.strictEqual(P('XXX'), null);
+  /* a profile saved before 1.4.0 at the old Irong Barat point follows IBA (weather and sea point) */
+  const old = core.cleanProfile({ id: 'irong-barat', name: 'Irong Barat', kind: 'offshore', lat: 5.5501, lon: 104.7745, marineLat: 5.5501, marineLon: 104.7745 });
+  assert.strictEqual(old.platform, 'IBA'); assert.strictEqual(old.lat, 5.55); assert.strictEqual(old.marineLon, 104.766667);
+  const os = core.cleanSettings({ kind: 'offshore', lat: 5.5501, lon: 104.7745, marineLat: 5.5501, marineLon: 104.7745 });
+  assert.strictEqual(os.platform, 'IBA'); assert.strictEqual(os.marineLat, 5.55);
+  /* picking a platform moves the point; own lat / lon (platform '') stays where it is, even on the old point */
+  const t = core.cleanSettings({ kind: 'offshore', platform: 'TAR', lat: 1, lon: 1 });
+  assert.deepStrictEqual([t.lat, t.lon, t.marineLat, t.marineLon], [P('TAR').lat, P('TAR').lon, P('TAR').lat, P('TAR').lon]);
+  const own = core.cleanSettings({ kind: 'offshore', platform: '', lat: 5.5501, lon: 104.7745 });
+  assert.strictEqual(own.platform, ''); assert.strictEqual(own.lat, 5.5501);
+  const ownP = core.cleanProfile({ name: 'Mine', kind: 'offshore', lat: 5.2, lon: 104.9 });
+  assert.strictEqual(ownP.platform, ''); assert.strictEqual(ownP.lat, 5.2);
+  /* land never takes a platform */
+  assert.strictEqual(core.cleanSettings({ kind: 'land', platform: 'TAR', lat: 4.2, lon: 103.4 }).platform, '');
+  /* a profile that follows a platform: effective settings carry it */
+  const tp = core.cleanProfile({ name: 'Tapis R (TAR)', kind: 'offshore', platform: 'TAR' });
+  const es = core.profileSettings({ platform: 'IBA' }, tp);
+  assert.strictEqual(es.platform, 'TAR'); assert.strictEqual(es.marineLat, P('TAR').lat);
+});
 test('profiles: defaults, cleaning, effective settings', () => {
   assert.deepStrictEqual(core.DEFAULT_PROFILES.map(p => p.id), ['kemaman', 'irong-barat']);
   const ib = core.cleanProfile(core.DEFAULT_PROFILES[1]);
-  assert.strictEqual(ib.kind, 'offshore'); assert.strictEqual(ib.lat, 5.5501); assert.strictEqual(ib.lon, 104.7745);
+  assert.strictEqual(ib.kind, 'offshore'); assert.strictEqual(ib.platform, 'IBA'); assert.strictEqual(ib.lat, 5.55); assert.strictEqual(ib.lon, 104.766667);
   assert.strictEqual(ib.metLocationId, ''); assert.strictEqual(ib.scrapeInfobanjir, false);
   const s = core.profileSettings({ refreshMin: 15, sound: false }, ib);
   assert.strictEqual(s.refreshMin, 15); assert.strictEqual(s.sound, false); assert.strictEqual(s.locationName, 'Irong Barat (offshore)'); assert.strictEqual(s.kind, 'offshore');
@@ -1094,6 +1127,33 @@ test('Open-Meteo budget: model data every 3 minutes while open, slower near the 
   assert.strictEqual(OMB.every({}), Infinity);
   OMB.reset();
 });
+
+test('relay v7: /KEY/sync keeps one copy per app in KV (SYNC), saves only on top of the copy read (rev), no KV = says so', async () => {
+  const W = await require('./relay-harness').loadWorker('k3y', ['x']);
+  assert.ok(W.VERSION >= 7);
+  const store = new Map(), KV = { get: async k => store.has(k) ? store.get(k) : null, put: async (k, v) => { store.set(k, v); } };
+  const call = (method, body, env, key) => W.handle(new Request('https://relay.test/' + (key || 'k3y') + '/sync?app=oceanwatch', method === 'GET' ? {} : { method, body: JSON.stringify(body) }), env);
+  const none = await (await call('GET', null, {})).json(); assert.deepStrictEqual(none, { ok: false, reason: 'no-kv' });
+  const env = { SYNC: KV };
+  const e0 = await (await call('GET', null, env)).json(); assert.deepStrictEqual(e0, { ok: true, rev: 0, empty: true });
+  const data = { list: [{ id: 'v533000001', name: 'A', mmsi: '533000001', u: 1 }], reports: {}, del: {} };
+  const p1 = await call('POST', { rev: 0, from: 'iPad', data }, env); assert.strictEqual(p1.status, 200);
+  assert.strictEqual((await p1.json()).rev, 1);
+  assert.strictEqual(p1.headers.get('access-control-allow-origin'), '*');
+  const g = await (await call('GET', null, env)).json();
+  assert.strictEqual(g.rev, 1); assert.strictEqual(g.from, 'iPad'); assert.deepStrictEqual(g.data, data);
+  /* another device saved first: 409 with the newer copy */
+  const late = await call('PUT', { rev: 0, from: 'PC', data }, env); assert.strictEqual(late.status, 409);
+  const lj = await late.json(); assert.strictEqual(lj.reason, 'rev'); assert.strictEqual(lj.rev, 1); assert.deepStrictEqual(lj.data, data);
+  assert.strictEqual((await call('POST', { rev: 1, from: 'x', data: { nolist: 1 } }, env)).status, 400);
+  assert.strictEqual((await call('POST', { rev: 1, data: { list: [] }, pad: 'x'.repeat(310 * 1024) }, env)).status, 413);
+  assert.deepStrictEqual([...store.keys()], ['sync:oceanwatch']);
+  /* the wrong key is not the sync */
+  const wrong = await call('GET', null, env, 'nope'); assert.notStrictEqual(wrong.headers.get('content-type'), 'application/json');
+  /* preflight allows PUT */
+  const pre = await W.handle(new Request('https://relay.test/k3y/sync', { method: 'OPTIONS' }), env); assert.ok(/PUT/.test(pre.headers.get('access-control-allow-methods')));
+});
+
 
 (async () => {
   let pass = 0, fail = 0;

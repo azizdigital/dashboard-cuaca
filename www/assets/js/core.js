@@ -13,7 +13,7 @@
   /* L(text in BM) -> English when the language is EN (see i18n.js). Texts are written in BM here and translated on use. */
   function L(s, vars) { return I18N ? I18N.L(s, vars) : s; }
 
-  var VERSION = '4.6.4';
+  var VERSION = '4.6.5';
   var TZ_OFFSET_MIN = 480; /* Malaysia, UTC+8, no daylight saving */
 
   /* ------------------------------------------------------------------ sites
@@ -140,12 +140,60 @@
     return CERT_ALLOW.some(function (d) { return host === d || host.slice(-(d.length + 1)) === '.' + d; });
   }
 
+  /* ------------------------------------------------------------- platforms (4 Dec 2026, from Aziz's list)
+     Offshore platforms that a profile can follow (profile key "platform" = code): the weather point, the sea point, the vessel chart
+     and every distance / ETA then use this point. [field, name, code, mother platform 1/0, lat, lon] - WGS84 decimal degrees from the
+     list's deg-min-sec. Irong Barat A is the list's rounded 05 33.00 N 104 46.00 E (the app used 5.5501, 104.7745 before 4.6.5 / OceanWATCH 1.4.0;
+     that old point is moved here by itself). Semangkok A latitude 05 45.525 N and Telok B longitude 104 48 55.620 E as confirmed by Aziz. */
+  var PLATFORMS = [
+    ['Guntong', 'Guntong A', 'GUA', 1, 5.643035, 105.044806],
+    ['Guntong', 'Guntong B', 'GUB', 0, 5.650291, 105.015034],
+    ['Guntong', 'Guntong C', 'GUC', 0, 5.630118, 105.018022],
+    ['Guntong', 'Guntong D', 'GUD', 1, 5.644783, 104.979343],
+    ['Guntong', 'Guntong F', 'GUF', 0, 5.642714, 105.056631],
+    ['Palas', 'Palas A', 'PAA', 0, 5.629212, 105.149706],
+    ['Tabu', 'Tabu A', 'TUA', 0, 5.667086, 104.929533],
+    ['Tabu', 'Tabu B', 'TUB', 0, 5.675605, 104.895551],
+    ['Telok', 'Telok A', 'TEA', 0, 5.688333, 104.758333],
+    ['Telok', 'Telok B', 'TEB', 0, 5.6548, 104.81545],
+    ['Jerneh', 'Jerneh A', 'JEA', 1, 6.572596, 103.742615],
+    ['Jerneh', 'Jerneh B', 'JEB', 0, 6.583889, 103.684444],
+    ['Tapis', 'Tapis R', 'TAR', 1, 5.531917, 104.988667],
+    ['Tapis', 'Tapis A', 'TAA', 0, 5.535042, 105.02665],
+    ['Tapis', 'Tapis C', 'TAC', 0, 5.519958, 105.053106],
+    ['Tapis', 'Tapis D', 'TAD', 1, 5.53, 104.958333],
+    ['Tapis', 'Tapis E', 'TAE', 0, 5.51197, 104.938588],
+    ['Irong Barat', 'Irong Barat A', 'IBA', 0, 5.55, 104.766667],
+    ['Lawit', 'Lawit A', 'LAA', 1, 6.550644, 103.348831],
+    ['Damar', 'Damar A', 'DAA', 0, 6.673639, 103.199528],
+    ['Bintang', 'Bintang A', 'BTA', 0, 6.562559, 103.292031],
+    ['Bintang', 'Bintang B', 'BTB', 0, 6.560148, 103.251316],
+    ['Semangkok', 'Semangkok A', 'SMA', 1, 5.75875, 104.258667],
+    ['Semangkok', 'Semangkok B', 'SMB', 0, 5.763017, 104.258667]
+  ].map(function (r) { return { field: r[0], name: r[1], code: r[2], mother: !!r[3], lat: r[4], lon: r[5] }; });
+  var PLATFORM_BY = {};
+  PLATFORMS.forEach(function (p) { PLATFORM_BY[p.code] = p; });
+  var OLD_IBA = { lat: 5.5501, lon: 104.7745 };
+  function platformOf(code) { return PLATFORM_BY[String(code || '').toUpperCase()] || null; }
+  /* the platform a lat / lon stands on (same point to ~1 m), or the old Irong Barat point */
+  function platformAt(lat, lon) {
+    if (Math.abs(lat - OLD_IBA.lat) < 1e-6 && Math.abs(lon - OLD_IBA.lon) < 1e-6) return PLATFORM_BY.IBA;
+    return PLATFORMS.filter(function (p) { return Math.abs(p.lat - lat) < 1e-5 && Math.abs(p.lon - lon) < 1e-5; })[0] || null;
+  }
+  /* fields in list order, each with its platforms */
+  function platformFields() {
+    var out = [], by = {};
+    PLATFORMS.forEach(function (p) { if (!by[p.field]) { by[p.field] = { field: p.field, items: [] }; out.push(by[p.field]); } by[p.field].items.push(p); });
+    return out;
+  }
+
   /* --------------------------------------------------------------- settings
      Settings = global (refresh, sound, tray...) + the ACTIVE profile (location, sources, thresholds).
      PROFILE_KEYS are kept per profile; everything else is shared. */
   var DEFAULTS = {
     locationName: 'Kemaman', kind: 'land', lat: 4.2324, lon: 103.4229,
     marineLat: 4.26, marineLon: 103.52,
+    platform: '',                    /* offshore: code of a platform in PLATFORMS (the location follows it); '' = own lat / lon */
     riverLat: 4.225, riverLon: 103.375,  /* GloFAS cell on the main Sungai Kemaman below the Cherul junction (4.25, 103.40 fell on a side stream) */
     metLocationId: 'Ds065',
     warningKeywords: 'Terengganu, Kemaman',
@@ -187,14 +235,14 @@
   };
   var PROFILE_KEYS = ['kind', 'lat', 'lon', 'marineLat', 'marineLon', 'riverLat', 'riverLon', 'metLocationId', 'warningKeywords', 'waterDistrict', 'waterAlertLevel', 'waterRiseM',
     'rain3hMm', 'rain24hMm', 'gustKmh', 'waveM', 'visKm', 'thunderAlert', 'scrapeInfobanjir', 'useDataGovFlood', 'jpsState', 'tidePlace',
-    'offWindKt', 'offWaveM', 'coastal'];
+    'offWindKt', 'offWaveM', 'coastal', 'platform'];
   var OLD_UPSTREAM = [
     'Sg. Mas | Kg. Sg. Mas, Kg. Padang Kubu\nTebak < Sg. Mas | Kg. Padang Kubu\nAir Putih | Kg. Teladas, Kg. Dadong\nRantau Panjang < Air Putih, Tebak, Sg. Mas | Kg. Batu 16, Kg. Seberang Tayor, Kg. Batu 14, Kg. Pasir Gajah\nBan Ho\n' +
       'Paya Paman < Rantau Panjang, Ban Ho, Air Putih, Tebak, Sg. Mas | Kg. Sungai Pinang, Kg. Pasir Minal, Kg. Bukit Mentok, Pengkalan Pandan\n~Yak Yah | Kg. Yak Yah, Kg. Padang Kemunting\n~Geliga < Paya Paman, Yak Yah, Rantau Panjang, Ban Ho | Bandar Chukai, Kg. Geliga, Kg. Bukit Mentok',
     'Sg. Mas | Kg. Sg. Mas, Kg. Padang Kubu\nTebak < Sg. Mas | Kg. Padang Kubu\nAir Putih | Kg. Teladas, Kg. Dadong\nRantau Panjang < Air Putih, Tebak, Sg. Mas | Kg. Batu 16, Kg. Seberang Tayor, Kg. Batu 14, Kg. Pasir Gajah\nBan Ho\n' +
       '~Paya Paman < Rantau Panjang, Ban Ho, Air Putih, Tebak, Sg. Mas | Kg. Sungai Pinang, Kg. Pasir Minal, Kg. Bukit Mentok, Pengkalan Pandan\n~Yak Yah | Kg. Yak Yah, Kg. Padang Kemunting\n~Tumpat | Kg. Baru Kemasik\n~Geliga < Paya Paman, Yak Yah, Rantau Panjang, Ban Ho | Bandar Chukai, Kg. Geliga, Kg. Bukit Mentok'
   ];
-  var CAN_BE_EMPTY = ['ewUpstream', 'advLimits', 'advPlaces', 'adblockExcept', 'relayUrl', 'relayKey', 'relayBad', 'relayAltOff', 'metLocationId', 'waterDistrict', 'warningKeywords'];
+  var CAN_BE_EMPTY = ['platform', 'ewUpstream', 'advLimits', 'advPlaces', 'adblockExcept', 'relayUrl', 'relayKey', 'relayBad', 'relayAltOff', 'metLocationId', 'waterDistrict', 'warningKeywords'];
   var REFRESH_CHOICES = [5, 10, 15, 30, 60];
   var JPS_STATES = ['PLS', 'KDH', 'PNG', 'PRK', 'SEL', 'WLH', 'PTJ', 'NSN', 'MLK', 'JHR', 'PHG', 'TRG', 'KEL', 'SRK', 'SAB', 'WLP'];
   /* ---- site relay (iPad / phone): sites that refuse to be shown inside another app go through the user's relay */
@@ -313,6 +361,11 @@
     });
     /* up to 4.5.x the Kemaman river point was 4.25, 103.40 - GloFAS takes a small side stream there; move it to the main river */
     if (+out.riverLat === 4.25 && +out.riverLon === 103.4) { out.riverLat = 4.225; out.riverLon = 103.375; }
+    /* a platform: the location follows its list point (weather + sea); the old Irong Barat point (before 1.4.0 / 4.6.5) becomes IBA */
+    var pf = out.kind === 'offshore' ? platformOf(out.platform) || (s.platform === undefined || s.platform === null ? platformAt(out.lat, out.lon) : null) : null;
+    out.platform = pf ? pf.code : '';
+    if (pf) { out.lat = pf.lat; out.lon = pf.lon; out.marineLat = pf.lat; out.marineLon = pf.lon; }
+    else if (out.kind === 'offshore' && Math.abs(out.marineLat - OLD_IBA.lat) < 1e-6 && Math.abs(out.marineLon - OLD_IBA.lon) < 1e-6) { out.marineLat = PLATFORM_BY.IBA.lat; out.marineLon = PLATFORM_BY.IBA.lon; }
     out.tidePlace = out.tidePlace === 'model' || out.kind === 'offshore' ? 'model' : 'cukai';
     try { if (out.advLimits) { var al = JSON.parse(out.advLimits); if (!al || typeof al !== 'object' || Array.isArray(al)) out.advLimits = ''; } } catch (e) { out.advLimits = ''; }
     if (!/^\s*\d{1,2}\s*[-–:]\s*\d{1,2}\s*$/.test(out.advShift)) out.advShift = DEFAULTS.advShift;
@@ -332,10 +385,12 @@
   var DEFAULT_PROFILES = [
     { id: 'kemaman', name: 'Kemaman', kind: 'land', lat: 4.2324, lon: 103.4229, marineLat: 4.26, marineLon: 103.52, riverLat: 4.225, riverLon: 103.375, metLocationId: 'Ds065',
       warningKeywords: 'Terengganu, Kemaman', waterDistrict: 'Kemaman', scrapeInfobanjir: true, useDataGovFlood: true },
-    Object.assign({ id: 'irong-barat', name: 'Irong Barat (offshore)', lat: 5.5501, lon: 104.7745, marineLat: 5.5501, marineLon: 104.7745 }, OFFSHORE_BASE)
+    Object.assign({ id: 'irong-barat', name: 'Irong Barat (offshore)', platform: 'IBA', lat: 5.55, lon: 104.766667, marineLat: 5.55, marineLon: 104.766667 }, OFFSHORE_BASE)
   ];
   function cleanProfile(p, fallback) {
     p = p || {};
+    /* a profile saved before 4.6.5 has no platform: one standing on a platform's point (or the old Irong Barat point) follows it */
+    if ((p.platform === undefined || p.platform === null) && p.kind === 'offshore') { var at = platformAt(+p.lat, +p.lon); p = Object.assign({}, p, { platform: at ? at.code : '' }); }
     var base = p.kind === 'offshore' ? Object.assign({}, DEFAULTS, OFFSHORE_BASE) : DEFAULTS;
     var merged = cleanSettings(Object.assign({}, base, fallback || {}, p));
     var out = { id: String(p.id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 40).toLowerCase() || 'p' + Date.now().toString(36),
@@ -1179,6 +1234,7 @@
     siteBlocked: siteBlocked, altFor: altFor, ALT: ALT, adHosts: adHosts, relayHosts: relayHosts, relayReady: relayReady, RELAY_KEY: RELAY_KEY, relayKeyProblem: relayKeyProblem, relayFor: relayFor, malaysiaOnly: malaysiaOnly, relayAdsFor: relayAdsFor, relayVerdict: relayVerdict, relayUrlFor: relayUrlFor, relayMirrorUrl: relayMirrorUrl, pokeMirror: pokeMirror, relayCode: relayCode, parseMetText: parseMetText, metType: metType, metSummary: metSummary, metShort: metShort, metWhen: metWhen, metRange: metRange, windText: windText, metDate: metDate,
     VERSION: VERSION, CATEGORIES: CATEGORIES, SITES: SITES, siteById: siteById, siteUrl: siteUrl, hostOf: hostOf, certAllowed: certAllowed, CERT_ALLOW: CERT_ALLOW,
     DEFAULTS: DEFAULTS, REFRESH_CHOICES: REFRESH_CHOICES, cleanSettings: cleanSettings, urls: urls, SCRAPE: SCRAPE, jpsUrls: jpsUrls, mirrorBase: mirrorBase, mirrorUrls: mirrorUrls, fromMirror: fromMirror, parseOutlook: parseOutlook, parseTideMirror: parseTideMirror, parseRiver: parseRiver, parseJps: parseJps, htmlRows: htmlRows, htmlText: htmlText, JPS_STATES: JPS_STATES,
+    PLATFORMS: PLATFORMS, platformOf: platformOf, platformAt: platformAt, platformFields: platformFields,
     PROFILE_KEYS: PROFILE_KEYS, DEFAULT_PROFILES: DEFAULT_PROFILES, OFFSHORE_BASE: OFFSHORE_BASE, cleanProfile: cleanProfile, profileSettings: profileSettings,
     newestDate: newestDate, kt: kt,
     omEvery: omEvery, num: num, localMs: localMs, flexTime: flexTime, myt: myt, dateKey: dateKey, wmo: wmo, compass: compass,

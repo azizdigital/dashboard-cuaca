@@ -239,10 +239,10 @@ test('profile switch: Irong Barat offshore dashboard, sites follow the profile, 
   await expect(page.locator('#chartWave svg .th')).toHaveCount(1);
   await expect(page.locator('#bellBadge')).toHaveText('7');   /* 6 + the offshore early warning worked out by the PC */
   expect(await page.evaluate(() => MC.state.snap.alerts.active.some(a => /^oew:/.test(a.key)))).toBe(true);
-  await expect(page.locator('#topSub')).toContainText('offshore 5.5501, 104.7745');
+  await expect(page.locator('#topSub')).toContainText('offshore 5.5500, 104.7667');      /* 4.6.5: IBA 05 33.00 N 104 46.00 E */
   /* the open map moved to the profile's point */
   await page.click('.site[data-site="windywave"]');
-  await expect(page.locator('#sUrl')).toContainText('5.550/104.775');
+  await expect(page.locator('#sUrl')).toContainText('5.550/104.767');
   await page.click('[data-view="history"]');
   await expect(page.locator('#hStation option')).toHaveCount(4);
   await expect(page.locator('#hStation')).toHaveValue('@wave');
@@ -281,6 +281,31 @@ test('add a new profile from Settings, then delete it', async ({ page }) => {
   });
   await expect(page.locator('#profList .prow')).toHaveCount(2);
   await expect(page.locator('#profName')).toHaveText('Kemaman');
+});
+
+test('4.6.5 platforms: IBA at 05 33.00 N 104 46.00 E, 📍 menu chips by field, TAR becomes a profile on the PC and moves the point, Settings › Platform', async ({ page }) => {
+  const problems = []; await guard(page, problems);
+  await ready(page);
+  await page.click('#profBtn');
+  await expect(page.locator('#profMenu .pm-chip')).toHaveCount(24);
+  await expect(page.locator('#profMenu .pm-chip.mother')).toHaveCount(7);
+  await expect(page.locator('#profMenu .pm-chip.has')).toHaveText('IBA');                    /* the Irong Barat profile follows IBA */
+  await expect(page.locator('#profMenu [data-prof="kemaman"]')).toContainText('Kemaman');
+  await page.click('#profMenu [data-plat="TAR"]');
+  await page.waitForFunction(() => MC.state.snap && MC.state.snap.profile && MC.state.snap.profile.id === 'p-tar', null, { timeout: 15000 });
+  await expect(page.locator('#profName')).toHaveText('Tapis R (TAR)');
+  await expect(page.locator('#topSub')).toContainText('offshore 5.5319, 104.9887');
+  await page.click('[data-view="settings"]');
+  await expect(page.locator('#f_platform')).toHaveValue('TAR');
+  await expect(page.locator('#f_lat')).toHaveJSProperty('readOnly', true);
+  /* back to Kemaman, the TAR profile removed (the other tests start from two profiles) */
+  page.once('dialog', d => d.accept());
+  await page.click('[data-prof-del="p-tar"]');
+  await expect(page.locator('#profList .prow')).toHaveCount(2);
+  const act = await page.evaluate(() => MC.state.profiles.active);
+  if (act !== 'kemaman') { await page.click('#profBtn'); await page.click('#profMenu [data-prof="kemaman"]'); }
+  await page.waitForFunction(() => MC.state.snap && MC.state.snap.profile && MC.state.snap.profile.id === 'kemaman', null, { timeout: 15000 });
+  expect(problems).toEqual([]);
 });
 
 test('splash page (phones) has the logo, name and loading bar', async ({ page }) => {

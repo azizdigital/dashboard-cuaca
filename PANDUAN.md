@@ -58,6 +58,11 @@ Rupa sama seperti app lama. Yang baru dalam 4.1:
    - **PC / Android:** buka pautan itu.
    - **iPad / iPhone:** buka app → Tetapan › Peranti lain › **Tampal pautan dari peranti lain**.
 
+
+## Platform (4.6.5)
+- 24 platform dari senarai Aziz (★ = platform induk). **Irong Barat A = 05° 33.00' U 104° 46.00' T** — titik lama 5.5501, 104.7745 ditukar sendiri.
+- Butang **📍** di atas: platform ikut medan (GUA … SMB), kemudian profil sendiri. Pilih platform → titik cuaca, laut & ramalan offshore ikut platform itu (platform baru jadi profil baru).
+- **Tetapan › Lokasi › Platform** (profil offshore): pilih platform (lat / lon diisi & dikunci) atau "Lat / Lon sendiri".
 ## 1. Pasang & jalankan (PC Windows)
 
 1. Pasang **Node.js 20 atau lebih baru** (sekali sahaja).

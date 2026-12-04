@@ -69,7 +69,7 @@
   var state = {
     view: 'dashboard', snap: load('mc_snap', null), settings: C.cleanSettings(load('mc_settings', null)),
     mode: isDesktop ? 'pc' : 'connecting', mutedUntil: 0, histStation: load('mc_hist_station', ''), dirty: false,
-    profiles: load('mc_profiles', { active: 'kemaman', profiles: C.DEFAULT_PROFILES.map(function (p) { return C.cleanProfile(p); }) })
+    profiles: (function (P) { if (P && Array.isArray(P.profiles)) P.profiles = P.profiles.map(function (p) { return C.cleanProfile(p); }); return P; })(load('mc_profiles', { active: 'kemaman', profiles: C.DEFAULT_PROFILES.map(function (p) { return C.cleanProfile(p); }) }))
   };
 
   /* ---------------------------------------------------------------- views */
@@ -105,22 +105,60 @@
 
   /* ------------------------------------------------------------ profiles */
   var KIND_ICON = { land: '🏘️', offshore: '🛢️' };
+  /* platforms (4.6.5): chips by field in the 📍 menu; a platform not yet a profile becomes one when picked */
+  var usePlatforms = !(C.ED && C.ED.kind === 'land') && C.PLATFORMS && C.PLATFORMS.length;
+  function nmBetween(a, b) {
+    var r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2), y = Math.sin((b.lon - a.lon) * r / 2);
+    return 2 * 3440.065 * Math.asin(Math.sqrt(x * x + Math.cos(a.lat * r) * Math.cos(b.lat * r) * y * y));
+  }
+  function platformMenu(act) {
+    var here = act && act.kind === 'offshore' ? { lat: +act.lat, lon: +act.lon } : null;
+    return '<div class="pm-h">' + L('Platform') + '<small>' + L('★ = platform induk') + '</small></div><div class="pm-fields">' + C.platformFields().map(function (fd) {
+      return '<div class="pm-f"><span>' + esc(fd.field) + '</span><div class="pm-c">' + fd.items.map(function (pf) {
+        var on = act && act.platform === pf.code, d = here && !on ? ' · ' + nmBetween(here, pf).toFixed(1) + ' nm' : '';
+        var mine = ((state.profiles || {}).profiles || []).filter(function (p) { return p.platform === pf.code; })[0];   /* already a profile: the chip is that profile */
+        return '<button type="button" class="pm-chip' + (on ? ' on' : '') + (pf.mother ? ' mother' : '') + (mine ? ' has' : '') + '" data-plat="' + pf.code + '"' + (mine ? ' data-prof="' + esc(mine.id) + '"' : '') + ' aria-current="' + !!on + '" title="' + esc(pf.name + ' (' + pf.code + ')' + d) + '">' + pf.code + (pf.mother ? '<i>★</i>' : '') + '</button>';
+      }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }
+  function platformOptions(cur, own) {
+    return '<option value="">' + esc(own || L('Lat / Lon sendiri')) + '</option>' + C.platformFields().map(function (fd) {
+      return '<optgroup label="' + esc(fd.field) + '">' + fd.items.map(function (pf) {
+        return '<option value="' + pf.code + '"' + (pf.code === cur ? ' selected' : '') + '>' + esc(pf.code + ' · ' + pf.name + (pf.mother ? ' ★' : '')) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('');
+  }
+  function choosePlatform(code) {
+    var pf = C.platformOf(code), P = state.profiles || {};
+    $('profMenu').hidden = true;
+    if (!pf) return;
+    var have = (P.profiles || []).filter(function (x) { return x.platform === pf.code; })[0];
+    if (have) return switchProfile(have.id);
+    Data.profile('save', { profile: { id: 'p-' + pf.code.toLowerCase(), name: pf.name + ' (' + pf.code + ')', kind: 'offshore', platform: pf.code, lat: pf.lat, lon: pf.lon, marineLat: pf.lat, marineLon: pf.lon }, activate: true })
+      .then(function () { toast(L('Profil: ') + pf.name + ' (' + pf.code + ')', L('Data sedang dikemas kini…'), null, 3000); })
+      .catch(function (e) { toast(L('Gagal tukar profil'), e.message, 'warning'); });
+  }
   function renderProfiles() {
     var P = state.profiles || {}, list = P.profiles || [], act = list.filter(function (p) { return p.id === P.active; })[0];
     $('profIcon').textContent = act ? KIND_ICON[act.kind] : '📍';
     $('profName').textContent = act ? act.name : state.settings.locationName;
-    $('profMenu').innerHTML = list.map(function (p) {
+    var mine = usePlatforms ? list.filter(function (p) { return !p.platform; }) : list;
+    var item = function (p) {
       return '<button role="menuitemradio" data-prof="' + esc(p.id) + '" aria-current="' + (p.id === P.active) + '"><span class="e">' + KIND_ICON[p.kind] + '</span>' + esc(p.name) +
         '<small>' + (p.kind === 'offshore' ? 'offshore' : L('darat')) + '</small></button>';
-    }).join('') + '<hr><button data-go="settings" data-prof-manage="1"><span class="e">⚙️</span>Urus profil…</button>';
+    };
+    $('profMenu').classList.toggle('wide', !!usePlatforms);
+    $('profMenu').innerHTML = (usePlatforms ? platformMenu(act) + (mine.length ? '<hr><div class="pm-h">' + L('Profil saya') + '</div>' : '') : '') + mine.map(item).join('') +
+      '<hr><button data-go="settings" data-prof-manage="1"><span class="e">⚙️</span>' + L('Urus profil…') + '</button>';
     $('profList').innerHTML = list.map(function (p) {
-      var on = p.id === P.active;
+      var on = p.id === P.active, pf = p.platform && C.platformOf(p.platform);
       return '<div class="prow' + (on ? ' on' : '') + '"><span class="e">' + KIND_ICON[p.kind] + '</span><div><b>' + esc(p.name) + '</b><br><small>' + (p.kind === 'offshore' ? 'offshore' : L('darat')) + ' · ' +
-        f(p.lat, 4) + ', ' + f(p.lon, 4) + '</small></div><div class="sp"></div>' +
+        (pf ? L('platform ') + pf.code + ' · ' : '') + f(p.lat, 4) + ', ' + f(p.lon, 4) + '</small></div><div class="sp"></div>' +
         (on ? '<span class="chip st-normal"><i>●</i>Aktif</span>' : '<button type="button" class="btn sm" data-prof="' + esc(p.id) + '">Aktifkan</button>') +
         (list.length > 1 ? '<button type="button" class="btn sm warn" data-prof-del="' + esc(p.id) + '">Padam</button>' : '') + '</div>';
     }).join('');
     document.querySelectorAll('.pname').forEach(function (el) { el.textContent = act ? act.name : '-'; });
+    if ($('newProfPlat') && !$('newProfPlat').options.length) $('newProfPlat').innerHTML = platformOptions('', L('Platform… (atau isi lat / lon)'));
   }
   function switchProfile(id) {
     $('profMenu').hidden = true;
@@ -1733,7 +1771,7 @@
       clean = C.cleanProfile(bp, i >= 0 ? P.profiles[i] : null);
       if (i >= 0) P.profiles[i] = clean;
       else {
-        if (P.profiles.length >= 20) throw new Error(L('Maksimum 20 profil'));
+        if (P.profiles.length >= 40) throw new Error(L('Maksimum 40 profil'));
         var id = clean.id, n = 2;
         while (P.profiles.some(function (x) { return x.id === id; })) id = clean.id + '-' + (n++);
         clean.id = id; P.profiles.push(clean);
@@ -2242,12 +2280,14 @@
   var Settings = {
     fill: function () {
       var s = state.settings;
+      if ($('f_platform')) $('f_platform').innerHTML = platformOptions(s.platform);
       Object.keys(C.DEFAULTS).forEach(function (k) {
         var el = $('f_' + k); if (!el) return;
         if (el.type === 'checkbox') el.checked = !!s[k]; else el.value = s[k];
       });
       $('f_theme').value = document.documentElement.getAttribute('data-theme') || 'dark';
       $('f_profileName').value = s.locationName;
+      platformLock();
       document.documentElement.setAttribute('data-kind', s.kind);
       $('gustKt').textContent = s.gustKmh + L(' km/j = ') + Math.round(C.kt(s.gustKmh)) + ' knot';
       renderProfiles();
@@ -2276,6 +2316,15 @@
         .catch(function (e) { $('setMsg').textContent = L('Gagal simpan: ') + e.message; });
     }
   };
+  /* a platform chosen: its point fills the weather and sea lat / lon, which are then read-only */
+  function platformLock() {
+    var pf = $('f_platform') && C.platformOf($('f_platform').value);
+    ['f_lat', 'f_lon', 'f_marineLat', 'f_marineLon'].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      if (pf) el.value = /Lat$|_lat$/.test(id) ? pf.lat : pf.lon;
+      el.readOnly = !!pf; el.classList.toggle('ro', !!pf);
+    });
+  }
   function setTheme(t) { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('mc_theme', t); } catch (e) { /* */ } renderAll(); if (state.view === 'history') History.render(); }
 
   /* -------------------------------------------------------------- palette */
@@ -2351,6 +2400,8 @@
   /* --------------------------------------------------------------- events */
   document.addEventListener('click', function (e) {
     if (!e.target.closest('.prof-wrap')) $('profMenu').hidden = true;
+    var pl = e.target.closest('[data-plat]');
+    if (pl) { e.stopPropagation(); return choosePlatform(pl.getAttribute('data-plat')); }
     var t = e.target.closest('[data-prof],[data-prof-del],[data-view],[data-open-site],[data-site],[data-go],[data-hist],[data-tab],[data-close],[data-ack],[data-preload],[data-pmax]');
     if (!t) return;
     if (t.hasAttribute('data-prof')) return switchProfile(t.getAttribute('data-prof'));
@@ -2383,14 +2434,29 @@
   $('closeAllBtn').onclick = function () { Sites.closeAll(); };
   $('f_gustKmh').addEventListener('input', function () { $('gustKt').textContent = this.value + L(' km/j = ') + Math.round(C.kt(+this.value || 0)) + ' knot'; });
   $('f_kind').addEventListener('change', function () { document.documentElement.setAttribute('data-kind', this.value); });
+  if ($('f_platform')) $('f_platform').addEventListener('change', function () {
+    /* the profile name follows the platform while it is still the old platform's name */
+    var pf = C.platformOf(this.value), nm = $('f_profileName').value.trim();
+    var auto = !nm || C.PLATFORMS.some(function (q) { return nm === q.name || nm === q.name + ' (' + q.code + ')' || nm === q.field || nm === q.field + ' (offshore)'; });
+    if (pf && auto) $('f_profileName').value = pf.name + ' (' + pf.code + ')';
+    platformLock();
+  });
+  if ($('newProfPlat')) $('newProfPlat').addEventListener('change', function () {
+    var pf = C.platformOf(this.value);
+    if (!pf) return;
+    $('newProfName').value = pf.name + ' (' + pf.code + ')'; $('newProfLat').value = pf.lat; $('newProfLon').value = pf.lon; if ($('newProfKind')) $('newProfKind').value = 'offshore';
+  });
   $('newProfAdd').onclick = function () {
     var name = $('newProfName').value.trim(), lat = parseFloat($('newProfLat').value), lon = parseFloat($('newProfLon').value), kind = $('newProfKind').value;
     if (!name) return toast(L('Isi nama profil'), '', 'warning');
     if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return toast(L('Koordinat tidak sah'), L('Contoh: 5.5501 dan 104.7745'), 'warning');
-    var prof = { name: name, kind: kind, lat: lat, lon: lon, riverLat: lat, riverLon: lon };
+    var npf = $('newProfPlat') && C.platformOf($('newProfPlat').value);
+    if (npf && (Math.abs(lat - npf.lat) > 1e-6 || Math.abs(lon - npf.lon) > 1e-6)) npf = null;   /* the lat / lon were changed by hand: own point */
+    if (npf && (state.profiles.profiles || []).some(function (x) { return x.platform === npf.code; })) return toast(L('Platform ini sudah ada profil'), npf.name + ' (' + npf.code + ')', 'warning');
+    var prof = { name: name, kind: kind, lat: lat, lon: lon, riverLat: lat, riverLon: lon, platform: npf && kind === 'offshore' ? npf.code : '' };
     if (kind === 'offshore') { prof.marineLat = lat; prof.marineLon = lon; }
     Data.profile('save', { profile: prof, activate: true }).then(function () {
-      ['newProfName', 'newProfLat', 'newProfLon'].forEach(function (i) { $(i).value = ''; });
+      ['newProfName', 'newProfLat', 'newProfLon', 'newProfPlat'].forEach(function (i) { if ($(i)) $(i).value = ''; });
       state.dirty = false;
       toast(L('Profil ditambah'), name + L(' kini aktif'));
     }).catch(function (er) { toast(L('Gagal tambah profil'), er.message, 'warning'); });

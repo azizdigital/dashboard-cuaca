@@ -255,6 +255,7 @@ setTimeout(out,5000);s.addEventListener('click',out);})();</script>
             <section class="card wide-form"><div class="card-h"><h3>📍 Profil lokasi</h3><small>Hanya profil aktif dipantau. Tukar profil juga dari butang 📍 di atas.</small></div><div class="card-b">
               <div class="plist" id="profList"></div>
               <div class="padd">
+                <select class="sel" id="newProfPlat" aria-label="Platform"></select>
                 <input class="inp" id="newProfName" placeholder="Nama profil baru (cth: Platform Tapis)">
                 <select class="sel" id="newProfKind"><option value="land">Darat</option><option value="offshore">Offshore</option></select>
                 <input class="inp" id="newProfLat" placeholder="Latitud (cth 5.5501)" inputmode="decimal">
@@ -265,6 +266,7 @@ setTimeout(out,5000);s.addEventListener('click',out);})();</script>
             <section class="card"><div class="card-h"><h3>Lokasi · <span class="pname">-</span></h3><small>untuk profil ini sahaja</small></div><div class="card-b">
               <div class="fld"><label for="f_profileName">Nama profil</label><input class="inp" id="f_profileName" name="profileName"></div>
               <div class="fld"><label for="f_kind">Jenis lokasi<small>Offshore: tiada sungai, fokus angin & laut</small></label><select class="sel" id="f_kind" name="kind"><option value="land">Darat</option><option value="offshore">Offshore</option></select></div>
+              <div class="fld off-only"><label for="f_platform">Platform<small>Cuaca, laut &amp; ramalan offshore ikut titik platform ini</small></label><select class="sel" id="f_platform" name="platform"></select></div>
               <div class="fld"><label for="f_lat">Latitud / longitud cuaca<small>Titik ramalan hujan, angin & penglihatan</small></label><div style="display:flex;gap:6px"><input class="inp" id="f_lat" name="lat" inputmode="decimal"><input class="inp" id="f_lon" name="lon" inputmode="decimal"></div></div>
               <div class="fld"><label for="f_marineLat">Latitud / longitud laut<small>Titik di laut untuk ombak & alun</small></label><div style="display:flex;gap:6px"><input class="inp" id="f_marineLat" name="marineLat" inputmode="decimal"><input class="inp" id="f_marineLon" name="marineLon" inputmode="decimal"></div></div>
               <div class="fld land-field"><label for="f_riverLat">Latitud / longitud sungai<small>Titik di atas sungai untuk ramalan aliran 30 hari (GloFAS)</small></label><div style="display:flex;gap:6px"><input class="inp" id="f_riverLat" name="riverLat" inputmode="decimal"><input class="inp" id="f_riverLon" name="riverLon" inputmode="decimal"></div></div>
