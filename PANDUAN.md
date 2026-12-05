@@ -70,7 +70,7 @@ Rupa sama seperti app lama. Yang baru dalam 4.1:
 3. Jalankan: `npm start`
 4. Bina `.exe`: `npm run dist` → dalam `dist\`: `Dashboard Cuaca Aziz 4.4.2.exe` (portable) dan `Dashboard Cuaca Aziz Setup 4.4.2.exe` (installer)
 
-App ini guna port **30040–30042**, berbeza dari OIM Wazira (30030–30032), jadi kedua-dua boleh dibuka serentak.
+App ini guna port **30080–30082** (sebelum 4.6.6: 30040–30042), berbeza dari OIM Wazira (30030–30032), Sentinel OceanWATCH (30090–30092) dan Monsoon EYE (30100–30102), jadi semua boleh dibuka serentak. Port boleh ditukar dengan pemboleh ubah `DC_APP`, `DC_SETUP`, `DC_HTTPS`.
 
 Bila dibuka, splash 5 saat dipaparkan dulu (sama seperti OIM Wazira), kemudian tetingkap utama.
 

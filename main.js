@@ -1,6 +1,7 @@
 'use strict';
 /* Dashboard Cuaca Aziz 3.0 - Windows desktop shell (Electron).
-   - Serves the app from http://127.0.0.1:30040 (same files the phone gets over HTTPS, see lib/server.js).
+   - Serves the app from http://127.0.0.1:30080 (same files the phone gets over HTTPS on 30082, see lib/server.js).
+     Ports 30080-30082 since 4.6.6 (30040-30042 before; env DC_APP / DC_SETUP / DC_HTTPS).
    - The app window itself can only reach that local server. External sites open in <webview> tags that run in
      their own sandboxed session ("persist:sites"); data is collected by the main process in "persist:collector".
    - Certificate errors are accepted ONLY for the listed government sites (core.CERT_ALLOW), not for every site.
@@ -18,9 +19,11 @@ const collectorLib = require('./lib/collector');
 const apiLib = require('./lib/api');
 const OMB = require('./lib/ombudget');
 const { AdBlock } = require('./lib/adblock');
+const portMove = require('./lib/port-move');
 
 const NAME = 'Dashboard Cuaca Aziz';
-const ports = { app: +process.env.MC_APP || 30040, setup: +process.env.MC_SETUP || 30041, https: +process.env.MC_HTTPS || 30042 };
+const ports = { app: +process.env.DC_APP || 30080, setup: +process.env.DC_SETUP || 30081, https: +process.env.DC_HTTPS || 30082 };
+const OLD_PORTS = [30040];   /* before 4.6.6: the window's own storage (tabs, wall, theme) is moved from here once (lib/port-move.js) */
 const ICON = path.join(__dirname, 'www', 'assets', 'icons', 'icon-256.png');
 const TRAY_ICON = path.join(__dirname, 'www', 'assets', 'icons', 'icon-32.png');
 /* Windows ID of the app (groups its taskbar buttons and notifications). "npm start" uses its own ID: the first runs under
@@ -76,6 +79,7 @@ const SITES_PART = 'persist:sites', COLLECT_PART = 'persist:collector';
 const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + process.versions.chrome + ' Safari/537.36';
 
 let menuLang = '';
+let portMoving = false;
 let win = null, setupWin = null, tray = null, srv = null, store = null, collector = null, api = null, origin = '', adblock = null;
 let quitting = false, trayHinted = false;
 
@@ -484,7 +488,7 @@ app.whenReady().then(async () => {
   });
   api = apiLib.create({
     store, collector,
-    info: role => ({ name: NAME, lang: store.settings().lang, version: app.getVersion(), desktop: role === 'app', sharing: srv.isSharing(), ports: srv.ports, ips: srv.lanIPs(), ca: srv.caName() }),
+    info: role => ({ name: NAME, lang: store.settings().lang, version: app.getVersion(), desktop: role === 'app', sharing: srv.isSharing(), ports: srv.ports, ips: srv.lanIPs(), ca: srv.caName(), caFile: srv.caFile() }),
     onSettings: s => applySettings(s),
     onTestAlert: a => notify([a]),
     offshoreFetch: url => OMB.wrap(fetchJson)(url, 30000),
@@ -496,6 +500,10 @@ app.whenReady().then(async () => {
     return app.quit();
   }
   origin = 'http://127.0.0.1:' + srv.ports.app;
+  /* 4.6.6 new port: bring the window's own storage (open tabs, wall, theme, sidebar) from the old port, once */
+  portMoving = true;   /* its hidden window closing must not end the app (window-all-closed) */
+  await portMove.move({ BrowserWindow, dataDir: app.getPath('userData'), oldPorts: OLD_PORTS, newOrigin: origin, log: (...a) => console.error(...a) });
+  portMoving = false;
   adblock = new AdBlock({
     dir: path.join(app.getPath('userData'), 'adblock'),
     fetchText: async url => {
@@ -533,6 +541,6 @@ app.on('web-contents-created', (e, wc) => {
   else if (type === 'window' && wc.session === session.defaultSession) lockDown(wc);
   else if (type === 'window' && wc.session === session.fromPartition(SITES_PART)) setupSiteContents(wc);
 });
-app.on('window-all-closed', () => { if (quitting || !store || !store.settings().keepInTray) app.quit(); });
+app.on('window-all-closed', () => { if (portMoving) return; if (quitting || !store || !store.settings().keepInTray) app.quit(); });
 app.on('before-quit', () => { quitting = true; });
 app.on('will-quit', () => { if (collector) collector.stop(); if (srv) srv.stop(); if (tray) tray.destroy(); });

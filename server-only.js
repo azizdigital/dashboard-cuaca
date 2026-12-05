@@ -1,9 +1,9 @@
 'use strict';
 /* Dashboard Cuaca Aziz - run the servers and the collector without Electron (Node 18+).
-     node server-only.js            http://127.0.0.1:30040  (APIs only, no infobanjir tables - those need the desktop app)
-     node server-only.js --share    also the phone ports 30041 / 30042
+     node server-only.js            http://127.0.0.1:30080  (APIs only, no infobanjir tables - those need the desktop app)
+     node server-only.js --share    also the phone ports 30081 / 30082
      node server-only.js --mock     no internet: made-up data from tests/fixtures (used by the automated tests)
-   Env: MC_APP / MC_SETUP / MC_HTTPS ports, MC_USERDATA data folder. */
+   Env: DC_APP / DC_SETUP / DC_HTTPS ports, MC_USERDATA data folder. */
 const path = require('path');
 const os = require('os');
 const { create: createServer } = require('./lib/server');
@@ -13,7 +13,7 @@ const apiLib = require('./lib/api');
 
 const args = process.argv.slice(2);
 const mock = args.includes('--mock');
-const ports = { app: +process.env.MC_APP || 30040, setup: +process.env.MC_SETUP || 30041, https: +process.env.MC_HTTPS || 30042 };
+const ports = { app: +process.env.DC_APP || 30080, setup: +process.env.DC_SETUP || 30081, https: +process.env.DC_HTTPS || 30082 };
 const dataDir = process.env.MC_USERDATA || path.join(os.homedir(), '.dashboard-cuaca-server');
 const version = require('./package.json').version;
 
@@ -44,7 +44,7 @@ const collector = collectorLib.create({
 api = apiLib.create({
   store, collector,
   offshoreFetch: mock ? (url => { const W = require('./tests/web-fixtures/make'); if (/raw\.githubusercontent.*\/kemaman\//.test(url)) { const K = W.kemaman(Date.now()), f = /kemaman\/(.+?\.json)/.exec(url)[1]; return f === 'now.json' ? Promise.resolve(K.now) : K.files[f] ? Promise.resolve(K.files[f]) : Promise.reject(Object.assign(new Error('HTTP 404'), { code: 404 })); } if (/flood-api/.test(url) && W.glofas(url, Date.now())) return Promise.resolve(W.glofas(url, Date.now())); return Promise.resolve(/raw\.githubusercontent/.test(url) ? W.mirror(Date.now()).jps : /searchresultwaterlevel/.test(url) ? W.wlSeries(Date.now()) : /searchresultrainfall/.test(url) ? W.rfSeries(Date.now()) : W.offshore(url, Date.now())); }) : (url => fetchJson(url, 30000)),
-  info: role => ({ name: 'Dashboard Cuaca Aziz', lang: store.settings().lang, version, desktop: false, sharing: srv.isSharing(), ports: srv.ports, ips: srv.lanIPs(), ca: srv.caName() })
+  info: role => ({ name: 'Dashboard Cuaca Aziz', lang: store.settings().lang, version, desktop: false, sharing: srv.isSharing(), ports: srv.ports, ips: srv.lanIPs(), ca: srv.caName(), caFile: srv.caFile() })
 });
 srv = createServer({ www: path.join(__dirname, 'www'), dataDir, ports, api: api.handle, onError: e => console.error('server', e && e.message) });
 

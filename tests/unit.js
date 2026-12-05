@@ -641,6 +641,21 @@ test('server + API: files, traversal blocked, CSRF header, settings, history, SS
     assert.strictEqual(bad.status, 400);
   } finally { await srv.stop(); col.stop(); }
 });
+/* 4.6.6: ports 30080-30082 (DC_APP / DC_SETUP / DC_HTTPS); the window's own storage moves from 30040 once (lib/port-move.js) */
+test('4.6.6 ports: 30080 / 30081 / 30082, env DC_*, port move once per data folder', async () => {
+  const want = 'const ports = { app: +process.env.DC_APP || 30080, setup: +process.env.DC_SETUP || 30081, https: +process.env.DC_HTTPS || 30082 };';
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8').includes(want));
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'server-only.js'), 'utf8').includes(want));
+  const PM = require('../lib/port-move');
+  const dir = tmp();
+  assert.deepStrictEqual(await PM.move({ BrowserWindow: null, dataDir: dir, oldPorts: [], newOrigin: 'http://127.0.0.1:1' }), { skipped: 'nothing' });
+  assert.deepStrictEqual(await PM.move({ BrowserWindow: null, dataDir: dir, oldPorts: [], newOrigin: 'http://127.0.0.1:1' }), { skipped: 'done' });
+  const http = require('http'); const busy = http.createServer(() => {});
+  await new Promise(r => busy.listen(0, '127.0.0.1', r));
+  try {
+    assert.deepStrictEqual(await PM.move({ BrowserWindow: function () { throw new Error('must not open a window'); }, dataDir: tmp(), oldPorts: [busy.address().port], newOrigin: 'http://127.0.0.1:2' }), { skipped: 'nothing' });
+  } finally { busy.close(); }
+});
 test('phone sharing: setup port only serves the guide, HTTPS serves the app', async () => {
   const dir = tmp();
   const port = 32040 + Math.floor(Math.random() * 50);

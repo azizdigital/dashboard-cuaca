@@ -84,9 +84,9 @@
   var host = location.hostname;
   function setL(l) { document.documentElement.lang = l === 'ms' ? 'ms' : 'en'; }
   document.getElementById('langSw').onclick = function () { setL(document.documentElement.lang === 'en' ? 'ms' : 'en'); };
-  fetch('/api/info', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { ports: { https: 30042 } }; }).then(function (d) {
+  fetch('/api/info', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return { ports: { https: 30082 } }; }).then(function (d) {
     if (d.lang) setL(d.lang);
-    document.getElementById('openApp').href = 'https://' + host + ':' + ((d.ports && d.ports.https) || 30042) + '/';
+    document.getElementById('openApp').href = 'https://' + host + ':' + ((d.ports && d.ports.https) || 30082) + '/';
   });
   function showOs(os) {
     [].forEach.call(document.querySelectorAll('[data-os]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-os') === os)); });

@@ -1,0 +1,11 @@
+Dashboard Cuaca Aziz 4.6.6
+==========================
+Port baru app PC (5 Dis 2026)
+- App 127.0.0.1:30080, telefon 30081 (sijil + panduan) / 30082 (HTTPS). Dulu 30040 / 30041 / 30042.
+  Sentinel OceanWATCH 30090-30092 dan Monsoon EYE 30100-30102, jadi ketiga-tiga app (dan OIM Wazira 30030-30032) boleh dibuka serentak.
+- Pemboleh ubah untuk tukar port: DC_APP, DC_SETUP, DC_HTTPS (dulu MC_APP, MC_SETUP, MC_HTTPS).
+- Kali pertama dibuka, susunan tetingkap PC (tab terbuka, mod dinding, tema, sidebar) dipindah sendiri dari port lama 30040.
+  Tetapan, profil, sejarah dan alert memang dalam folder data PC, tidak berubah. Kalau port lama dipakai program lain, langkah ini dilangkau.
+- Telefon / tablet yang dipasang dari https://<IP-PC>:30042: imbas QR baru (Telefon / tablet (QR)). Sijil "Dashboard Cuaca Local CA" kekal,
+  tidak perlu dipercayai semula. Windows Firewall mungkin bertanya sekali untuk port baru: pilih Allow.
+- Web app (GitHub Pages) dan app iPad tidak berubah.

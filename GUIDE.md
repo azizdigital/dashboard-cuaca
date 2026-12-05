@@ -17,7 +17,7 @@ Each device keeps its own settings: Settings › Other devices › **Copy settin
 3. Run: `npm start`
 4. Build the `.exe` files: `npm run dist` → in `dist\`: `Dashboard Cuaca Aziz 4.4.2.exe` (portable) and `Dashboard Cuaca Aziz Setup 4.4.2.exe` (installer)
 
-The app uses ports **30040–30042**, different from OIM Wazira (30030–30032), so both can be open at the same time.
+The app uses ports **30080–30082** (before 4.6.6: 30040–30042), different from OIM Wazira (30030–30032), Sentinel OceanWATCH (30090–30092) and Monsoon EYE (30100–30102), so all of them can be open at the same time. Override with the environment variables `DC_APP`, `DC_SETUP`, `DC_HTTPS`.
 
 On start, a 5-second splash is shown first (as in OIM Wazira), then the main window.
 

@@ -15,7 +15,7 @@ No PC server, no QR, no zip: every push to `main` publishes the folder `www/` ag
 - Sites that refuse to be shown inside another app get a stand-in from the same source (Windy embed, RainViewer, the dashboard's own JPS / MET / tide cards) or open in a new tab.
 - Each device keeps its own settings. Settings › *Other devices* › **Copy settings link** moves them to another device (iPad / iPhone: *Paste link from another device*).
 
-Full guide: **PANDUAN.md** (Bahasa Melayu) · **GUIDE.md** (English) · changes: **PERUBAHAN_4.6.5.txt**, PERUBAHAN_4.6.4.txt
+Full guide: **PANDUAN.md** (Bahasa Melayu) · **GUIDE.md** (English) · changes: **PERUBAHAN_4.6.6.txt**, PERUBAHAN_4.6.5.txt
 
 ## Windows desktop app (optional, kept in this repo)
 
@@ -23,7 +23,7 @@ The Electron app still works (`npm install` → `npm start`). It reads infobanji
 
 - `npm install` → `npm start` (run) → `npm run dist` (both in `dist/`: portable `Dashboard Cuaca Aziz <version>.exe` and installer `Dashboard Cuaca Aziz Setup <version>.exe`)
 - `npm run dist:portable` → portable only · `npm run dist:setup` → installer only
-- `npm run server` → server only, without Electron (http://127.0.0.1:30040)
+- `npm run server` → server only, without Electron (http://127.0.0.1:30080)
 - `node server-only.js --mock` → made-up data, no internet needed (for demos / tests)
 - `npm run fix-icon` → Windows: clear the icon cache if the taskbar shows the Electron icon (restarts Explorer)
 - `npm run adblock:build` → rebuild the ad lists shipped inside the app (lib/adblock-engine.bin)
@@ -37,7 +37,7 @@ Older changes: PERUBAHAN_3.5.1.txt … PERUBAHAN_3.0.0.txt, CHANGES_3.3.0.txt, C
 main.js            Electron shell: splash, window, tray, notifications, webviews, infobanjir table reader, 3.0 data migration
 preload.js         Desktop functions the page can reach (window.mcDesktop)
 server-only.js     Server + data collector without Electron (--mock for made-up data)
-lib/server.js      Local server: app 30040, phone 30041 (certificate) / 30042 (HTTPS)
+lib/server.js      Local server: app 30080, phone 30081 (certificate) / 30082 (HTTPS); env DC_APP / DC_SETUP / DC_HTTPS
 lib/api.js         /api/* (snapshot, SSE events, history, settings, profiles, alerts)
 lib/collector.js   Fetches the active profile's data every N minutes, alerts, history, checks every site
 lib/store.js       Shared settings + profiles, snapshot & history per profile, alert log

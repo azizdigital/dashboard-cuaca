@@ -18,6 +18,6 @@ module.exports = defineConfig({
     command: 'node server-only.js --mock',
     url: 'http://127.0.0.1:' + PORT + '/api/info',
     reuseExistingServer: false,
-    env: { MC_APP: String(PORT), MC_SETUP: String(PORT + 1), MC_HTTPS: String(PORT + 2), MC_USERDATA: path.join(os.tmpdir(), 'mc-pw-' + Date.now()) }
+    env: { DC_APP: String(PORT), DC_SETUP: String(PORT + 1), DC_HTTPS: String(PORT + 2), MC_USERDATA: path.join(os.tmpdir(), 'mc-pw-' + Date.now()) }
   }
 });
